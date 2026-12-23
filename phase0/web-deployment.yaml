@@ -1,0 +1,19 @@
+# READ-ONLY for now: nothing is applied yet (no cluster set up). This is the
+# "desired state" for Phase 0 item 1. Each field is explained properly in Phase 1.
+apiVersion: apps/v1
+kind: Deployment            # "I want N copies of this Pod kept running"
+metadata:
+  name: web
+spec:
+  replicas: 3               # DESIRED state: 3 copies. K8s keeps the count at 3, you never say "start one more".
+  selector:
+    matchLabels:
+      app: web              # which Pods belong to this Deployment (matched by label)
+  template:                 # the Pod blueprint used to create each copy
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginx:alpine

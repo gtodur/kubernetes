@@ -1,0 +1,47 @@
+# Phase 1, item 9: how the JVM sizes its heap inside a container.
+# Three one-shot Pods (restartPolicy: Never). Read each one's output with `kubectl logs <pod>`.
+# Stand-in for your Spring Boot image: eclipse-temurin:17-jre (same JVM, no app).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: jvm-default            # 1) no JVM flags: JVM picks its default heap size
+spec:
+  restartPolicy: Never
+  containers:
+    - name: jvm
+      image: eclipse-temurin:17-jre
+      command: ["sh", "-c", "java -XX:+PrintFlagsFinal -version 2>&1 | grep -E 'MaxHeapSize|MaxRAMPercentage '"]
+      resources:
+        limits:
+          memory: "1Gi"        # container limit = 1024 MiB
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: jvm-75                 # 2) same limit, but tell the JVM to use 75% of it for heap
+spec:
+  restartPolicy: Never
+  containers:
+    - name: jvm
+      image: eclipse-temurin:17-jre
+      command: ["sh", "-c", "java -XX:+PrintFlagsFinal -version 2>&1 | grep -E 'MaxHeapSize|MaxRAMPercentage '"]
+      env:
+        - name: JAVA_TOOL_OPTIONS          # the JVM reads this env var on startup: handy way to pass flags
+          value: "-XX:MaxRAMPercentage=75"
+      resources:
+        limits:
+          memory: "1Gi"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: jvm-oom                # 3) heap forced bigger than the container limit -> OOMKilled by K8s
+spec:
+  restartPolicy: Never
+  containers:
+    - name: jvm
+      image: eclipse-temurin:17-jre
+      command: ["java", "-Xms600m", "-XX:+AlwaysPreTouch", "-version"]   # touches 600 MB of heap at startup
+      resources:
+        limits:
+          memory: "512Mi"      # smaller than the heap we demand

@@ -1,0 +1,14 @@
+# READ-ONLY for now: not applied (no cluster yet). Phase 0 item 3: the Pod.
+# A bare Pod, the smallest thing K8s runs. In practice a Deployment creates these for you.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello-pod
+  labels:
+    app: hello              # label: how Services/Deployments find this Pod later
+spec:
+  containers:               # a list, so a Pod CAN hold several containers; we use exactly one
+    - name: app
+      image: nginx:alpine   # stand-in for your Spring Boot image
+      ports:
+        - containerPort: 80 # informational: the port the app listens on INSIDE the Pod

@@ -1,0 +1,7 @@
+# Chart.yaml = the chart's identity card (metadata about the package, not about your app's config).
+apiVersion: v2              # chart format version (v2 = Helm 3 and later)
+name: service               # chart name; a generic one-service chart we install once per microservice
+description: A generic chart for one Spring Boot style microservice (stand-in image for now)
+type: application
+version: 0.1.0              # version of the CHART (bump when templates change)
+appVersion: "1.0"           # version of the APP being deployed (informational only)

@@ -1,0 +1,17 @@
+# Phase 1, item 8: requests and limits on a well-behaved container.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: resources-demo
+spec:
+  containers:
+    - name: echo
+      image: hashicorp/http-echo:1.0
+      args: ["-listen=:5678", "-text=hello"]
+      resources:
+        requests:              # what the Scheduler RESERVES when choosing a node
+          cpu: "250m"          # 250 millicores = 0.25 of one CPU core
+          memory: "128Mi"
+        limits:                # the hard cap enforced while running
+          cpu: "500m"          # above this: throttled (slowed down), never killed
+          memory: "256Mi"      # above this: OOMKilled (container killed and restarted)

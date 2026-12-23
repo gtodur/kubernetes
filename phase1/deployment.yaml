@@ -1,0 +1,30 @@
+# Phase 1, item 2: a Deployment that keeps 3 copies of the echo Pod running.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo
+spec:
+  replicas: 5                    # desired number of Pods; K8s keeps it at 3
+  selector:
+    matchLabels:
+      app: echo                  # "my Pods are the ones labelled app=echo"; MUST match template labels below
+  strategy:
+    type: RollingUpdate          # the default: replace Pods gradually, never all at once
+  template:                      # the Pod blueprint (same fields as pod-spec.yaml)
+    metadata:
+      labels:
+        app: echo                # stamped on every Pod this Deployment creates
+    spec:
+      containers:
+        - name: echo
+          image: hashicorp/http-echo:0.2.3   # "version 1"; we upgrade to 1.0 with `kubectl set image`
+          args:
+            - "-listen=:5678"
+            - "-text=hello from $(POD_NAME)"
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          ports:
+            - containerPort: 5678

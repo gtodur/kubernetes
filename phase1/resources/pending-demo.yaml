@@ -1,0 +1,13 @@
+# Phase 1, item 8: requests more CPU than any node has -> stays Pending.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pending-demo
+spec:
+  containers:
+    - name: echo
+      image: hashicorp/http-echo:1.0
+      args: ["-listen=:5678", "-text=hello"]
+      resources:
+        requests:
+          cpu: "100"           # 100 full cores; the kind nodes have 8

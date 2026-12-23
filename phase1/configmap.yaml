@@ -1,0 +1,13 @@
+# Phase 1, item 4: a ConfigMap holds NON-sensitive config as key/value pairs.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  # simple keys: consumed as environment variables
+  DB_URL: "jdbc:postgresql://postgres:5432/orders"
+  FEATURE_FLAGS: "new-checkout=true,beta-banner=false"
+  # a key whose value is a whole file: consumed by mounting the ConfigMap as a volume
+  application.properties: |
+    server.port=8080
+    spring.application.name=order-service

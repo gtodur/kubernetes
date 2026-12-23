@@ -1,0 +1,47 @@
+# Phase 1 action item, service 3 of 3 (the end of the chain): payment-service.
+# REFERENCE EXAMPLE. Every field here you've already met. Use it as the pattern for the other two.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      containers:
+        - name: payment-service
+          image: hashicorp/http-echo:1.0       # stand-in for a Spring Boot app
+          args:
+            - "-listen=:8080"
+            - "-text=payment-service OK (served by $(POD_NAME))"
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "200m"
+              memory: "64Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service          # this name IS the DNS name other services will call
+spec:
+  selector:
+    app: payment-service
+  ports:
+    - port: 80
+      targetPort: 8080

@@ -1,0 +1,20 @@
+# Phase 2, item 1: a liveness probe you can break on purpose.
+# Stand-in app: busybox httpd serving /www. A request to /healthz returns 200 only while the file exists.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: liveness-demo
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "mkdir -p /www && echo ok > /www/healthz && httpd -f -p 8080 -h /www"]
+      ports:
+        - containerPort: 8080
+      livenessProbe:
+        httpGet:
+          path: /healthz            # real Spring Boot app: /actuator/health/liveness
+          port: 8080
+        initialDelaySeconds: 5      # wait 5s after the container starts before the first check
+        periodSeconds: 5            # then check every 5s
+        failureThreshold: 3         # 3 failures IN A ROW => kubelet restarts the container (~15s here)

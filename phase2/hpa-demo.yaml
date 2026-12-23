@@ -1,0 +1,56 @@
+# Phase 2, item 4: a CPU-hungry app + a HorizontalPodAutoscaler that scales it.
+# Image: registry.k8s.io/hpa-example (the official Kubernetes autoscaling walkthrough app; burns CPU per request).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hpa-demo
+spec:
+  replicas: 1                      # starting point only; once an HPA manages it, the HPA decides the count
+  selector:
+    matchLabels:
+      app: hpa-demo
+  template:
+    metadata:
+      labels:
+        app: hpa-demo
+    spec:
+      containers:
+        - name: app
+          image: registry.k8s.io/hpa-example
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "200m"          # REQUIRED for CPU-based HPA: utilization % is measured against this
+            limits:
+              cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hpa-demo
+spec:
+  selector:
+    app: hpa-demo
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: hpa-demo
+spec:
+  scaleTargetRef:                  # WHAT to scale
+    apiVersion: apps/v1
+    kind: Deployment
+    name: hpa-demo
+  minReplicas: 1                   # never fewer than this
+  maxReplicas: 5                   # never more than this (also your safety cap for DB connections)
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50   # aim for avg CPU = 50% of the REQUEST (= 100m per Pod); above => add Pods

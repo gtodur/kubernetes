@@ -1,0 +1,16 @@
+# Phase 1, item 8: deliberately exceeds its memory limit -> OOMKilled.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oom-demo
+spec:
+  containers:
+    - name: stress
+      image: polinux/stress:1.0.4
+      command: ["stress"]
+      args: ["--vm", "1", "--vm-bytes", "200M", "--vm-hang", "1"]   # tries to hold 200 MB
+      resources:
+        requests:
+          memory: "50Mi"
+        limits:
+          memory: "100Mi"      # lower than what the process wants -> killed

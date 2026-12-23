@@ -1,0 +1,10 @@
+# Phase 1, item 6: two namespaces = two isolated "folders" in the same cluster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging

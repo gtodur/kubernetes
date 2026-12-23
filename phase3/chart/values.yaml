@@ -1,0 +1,22 @@
+# values.yaml = the knobs. Defaults live here; each environment overrides some of them (next-but-one item).
+replicaCount: 2
+
+image:
+  repository: hashicorp/http-echo     # stand-in for your Spring Boot image in ECR
+  tag: "1.0"                          # the pipeline will override this with the git SHA
+
+containerPort: 8080
+
+message: "service OK"                 # text the stand-in app replies with
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 64Mi
+
+ingress:
+  enabled: false                      # off by default; only the gateway service turns it on
+  path: /

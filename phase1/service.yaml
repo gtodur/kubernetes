@@ -1,0 +1,12 @@
+# Phase 1, item 3: a ClusterIP Service, a stable name + virtual IP in front of the echo Pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo                 # becomes the DNS name: echo.default.svc.cluster.local (short name: echo)
+spec:
+  type: ClusterIP            # the default: reachable only from inside the cluster
+  selector:
+    app: echo                # send traffic to every READY Pod with this label (not to the Deployment!)
+  ports:
+    - port: 80               # the port callers use: http://echo:80
+      targetPort: 5678       # the port the container actually listens on (containerPort in the Pod)

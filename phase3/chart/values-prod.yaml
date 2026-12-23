@@ -1,0 +1,11 @@
+replicaCount: 3
+image:
+  tag: "0.2.3"              # prod lags: it runs the last version that was promoted
+message: "PROD"
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 400m
+    memory: 128Mi

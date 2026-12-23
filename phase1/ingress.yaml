@@ -1,0 +1,18 @@
+# Phase 1, item 7: one Ingress routing outside HTTP traffic to the echo Service by path.
+# Needs an Ingress Controller (NGINX) installed in the cluster, or this object does nothing.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: echo
+spec:
+  ingressClassName: nginx        # which controller should act on this Ingress
+  rules:
+    - http:
+        paths:
+          - path: /echo          # requests to http://localhost/echo...
+            pathType: Prefix     # ...and anything under it
+            backend:
+              service:
+                name: echo       # ...go to the echo Service (in the same namespace)
+                port:
+                  number: 80     # the Service's port, not the container's

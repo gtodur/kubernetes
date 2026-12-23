@@ -1,0 +1,84 @@
+# Phase 1 action item, service 2 of 3: order-service (nginx stand-in for a Spring Boot app).
+# Calls payment-service by its Service name. Apply AFTER payment-service.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: order-service-config
+data:
+  LOG_LEVEL: "info"                      # non-secret value, consumed below as an ENV VAR
+  default.conf: |                        # a whole file, consumed below as a MOUNTED FILE
+    server {
+      listen 8080;
+      location / {
+        proxy_pass http://payment-service;   # Service name = DNS name (same namespace)
+      }
+    }
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: order-service-secret
+type: Opaque
+stringData:
+  PAYMENT_API_KEY: "demo-key-not-real"   # DEMO ONLY: never commit a real key
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      containers:
+        - name: order-service
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 8080
+          env:
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: order-service-config
+                  key: LOG_LEVEL
+            - name: PAYMENT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: order-service-secret
+                  key: PAYMENT_API_KEY
+            - name: JAVA_TOOL_OPTIONS      # nginx ignores this. A real Spring Boot container reads it at JVM startup
+              value: "-XX:MaxRAMPercentage=75"   # heap = 75% of the memory limit, leaving room for non-heap memory
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d   # whole directory replaced by the ConfigMap's files
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: order-service-config
+            items:                         # mount ONLY default.conf (LOG_LEVEL is not a file we want here)
+              - key: default.conf
+                path: default.conf
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+spec:
+  selector:
+    app: order-service
+  ports:
+    - port: 80
+      targetPort: 8080

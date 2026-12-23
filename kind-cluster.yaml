@@ -1,0 +1,20 @@
+# kind cluster config for the whole learning roadmap (Phases 1-3).
+# Each "node" below becomes one Docker container acting as a machine.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane        # runs API Server, Scheduler, Controller Manager, etcd
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"   # lets the NGINX ingress controller land here (Ingress item)
+    extraPortMappings:         # forwards laptop ports 80/443 into this node, so Ingress is reachable at http://localhost
+      - containerPort: 80
+        hostPort: 80
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 443
+        protocol: TCP
+  - role: worker               # a second machine, so you can see Pods spread across nodes

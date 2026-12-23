@@ -1,0 +1,4 @@
+replicaCount: 2
+image:
+  tag: "1.0"                # staging mirrors what is about to go to prod
+message: "STAGING"

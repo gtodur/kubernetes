@@ -1,0 +1,12 @@
+# Only the DIFFERENCES from values.yaml. Anything not listed here falls back to the default.
+replicaCount: 1
+image:
+  tag: "1.0"                # dev runs the newest build
+message: "DEV"
+resources:
+  requests:
+    cpu: 25m
+    memory: 16Mi
+  limits:
+    cpu: 100m
+    memory: 32Mi

@@ -1,0 +1,25 @@
+# Phase 1, item 1: a bare Pod with the five fields to know: image, env, ports, command, args.
+# Stand-in app: hashicorp/http-echo, a tiny web server that replies with a fixed text.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: echo
+  labels:
+    app: echo
+spec:
+  containers:
+    - name: echo
+      image: hashicorp/http-echo:1.0   # which container image to run (your Spring Boot image later)
+      # command: [...]                 # (not set) would REPLACE the image's ENTRYPOINT; we keep the image's own
+      args:                            # replaces the image's default CMD: here, the arguments http-echo receives
+        - "-listen=:5678"              # port the server binds to INSIDE the Pod
+        - "-text=$(GREETING) from pod $(POD_NAME)"   # $(VAR) is expanded by K8s from the env entries below
+      env:
+        - name: GREETING               # a plain environment variable (like `docker run -e`)
+          value: "hello"
+        - name: POD_NAME               # value taken from Pod metadata instead of hard-coded
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+      ports:
+        - containerPort: 5678          # documentation only: does NOT open or block anything

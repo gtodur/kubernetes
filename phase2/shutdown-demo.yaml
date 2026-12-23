@@ -1,0 +1,40 @@
+# Phase 2, item 5: watch the shutdown sequence with timestamps. Stream logs BEFORE deleting the Pod.
+# Pod 1: well-behaved. preStop hook (5s) runs first, then SIGTERM, then the app cleans up and exits.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shutdown-graceful
+spec:
+  terminationGracePeriodSeconds: 30     # total time allowed from "delete" to SIGKILL (includes the preStop hook)
+  containers:
+    - name: app
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - |
+          trap 'echo "$(date +%T) SIGTERM received, finishing in-flight work"; sleep 2; echo "$(date +%T) cleanup done, exiting"; exit 0' TERM
+          echo "$(date +%T) started"
+          while true; do sleep 1; done
+      lifecycle:
+        preStop:                         # runs BEFORE SIGTERM is sent
+          exec:
+            command: ["sh", "-c", "echo \"$(date +%T) preStop begin (letting load balancer drain)\" > /proc/1/fd/1; sleep 5; echo \"$(date +%T) preStop end\" > /proc/1/fd/1"]
+---
+# Pod 2: ignores SIGTERM, so Kubernetes has to SIGKILL it when the grace period runs out.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shutdown-stubborn
+spec:
+  terminationGracePeriodSeconds: 10
+  containers:
+    - name: app
+      image: busybox:1.36
+      command:
+        - sh
+        - -c
+        - |
+          trap 'echo "$(date +%T) SIGTERM received but ignoring it"' TERM
+          echo "$(date +%T) started"
+          while true; do sleep 1; done

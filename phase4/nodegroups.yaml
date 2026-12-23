@@ -1,0 +1,21 @@
+# READ-ONLY reference for Phase 4, item 2. Never applied, not validated (no AWS account yet).
+# Shape of an eksctl cluster config with two managed node groups. eksctl is one common tool for this;
+# the AWS console or Terraform describe the same thing.
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: k8s-learning          # cluster name
+  region: ap-south-1          # placeholder region
+managedNodeGroups:
+  - name: dev-nodes
+    instanceType: t3.medium   # 2 vCPU, 4 GiB RAM per node: cheap, fine for dev
+    minSize: 1                # autoscaler never goes below this
+    desiredCapacity: 2        # how many nodes right now (the autoscaler changes this)
+    maxSize: 4                # autoscaler never goes above this: your cost ceiling
+    privateNetworking: true   # nodes in private subnets
+  - name: prod-nodes
+    instanceType: m5.large    # 2 vCPU, 8 GiB RAM per node: more memory for JVMs
+    minSize: 3
+    desiredCapacity: 3
+    maxSize: 9
+    privateNetworking: true

@@ -1,0 +1,58 @@
+# Phase 3, item 4: push -> docker build -> push to ECR -> helm upgrade --install on a kind cluster.
+# GitHub only runs workflows from `.github/workflows/` at the ROOT of the repo, so copy this file there.
+# (Monorepo layout assumed: paths below start with kubernetes/. Adjust if this lives in its own repo.)
+name: build-and-deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["kubernetes/phase3/**"]     # only run when this project changes
+
+permissions:
+  id-token: write                       # lets the job ask GitHub for an OIDC token (so no long-lived AWS keys)
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1                # change to your region
+  ECR_REPOSITORY: k8s-learning/service  # the ECR repo you created; keep it a plain name, no secrets here
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}   # an IAM role GitHub is allowed to assume
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR                              # the "ecr-login" step
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image (tag = commit SHA)
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+        run: |
+          docker build -t "$IMAGE:$GITHUB_SHA" kubernetes/phase3/app
+          docker push "$IMAGE:$GITHUB_SHA"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"             # reuse in later steps
+
+      - name: Create a throwaway kind cluster on the runner
+        uses: helm/kind-action@v1
+
+      - name: Load the image into kind                      # so kind doesn't need ECR pull credentials
+        run: kind load docker-image "$IMAGE:$GITHUB_SHA"
+
+      - name: Deploy with Helm
+        run: |
+          helm upgrade --install payment-service kubernetes/phase3/chart \
+            -n dev --create-namespace \
+            -f kubernetes/phase3/chart/values-dev.yaml \
+            --set image.repository="$IMAGE" \
+            --set image.tag="$GITHUB_SHA"
+
+      - name: Check the rollout
+        run: kubectl rollout status deployment/payment-service -n dev --timeout=120s
